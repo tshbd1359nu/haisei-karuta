@@ -99,6 +99,10 @@ summary{cursor:pointer;font-weight:700}
 .answer .a2{font-size:clamp(1rem,2.2vw,1.3rem);color:var(--mut);margin-top:8px}
 .answer .a3{font-size:.95rem;color:var(--mut);margin-top:6px}
 .ghead .gb{margin-left:auto;display:flex;gap:6px}
+.rateBox{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rateBox input{width:min(260px,52vw);accent-color:var(--red);height:28px}
+.rateBox .rt{font-size:.85rem;color:var(--mut);font-weight:400}
+.rateBox b{min-width:4.2em;font-size:1.15rem;color:var(--red);font-variant-numeric:tabular-nums}
 .btn.rep{background:#fff8e1;border-color:var(--star)}
 .answer .a2 .k{color:var(--red);font-weight:800}
 .answer.hid{color:transparent;border-style:dashed;border-color:var(--line);background:transparent}
@@ -121,7 +125,7 @@ summary{cursor:pointer;font-weight:700}
     <div id="voiceWarn" class="warn" style="display:none"></div>
     <p class="note center">アプリが読み手になります。<br>札はつくえにならべて、手で取ろう！</p>
     <div id="a2hs" class="warn" style="display:none">📱 iPhone では、下の <b>共有ボタン（□↑）</b> →「<b>ホーム画面に追加</b>」をすると、アプリのように使えます。追加したあとは、インターネットなしでも動きます。</div>
-    <p class="note center" style="font-size:.75rem">R01</p>
+    <p class="note center" style="font-size:.75rem">R02</p>
   </div></div>
 </section>
 
@@ -140,7 +144,7 @@ summary{cursor:pointer;font-weight:700}
     <div class="total" id="total"></div>
     <details id="layDet"><summary>ならべる札を見る</summary><div class="laylist" id="layList"></div></details>
     <div class="opt"><h3>よむ速さ</h3>
-      <div class="chips" data-key="rate"><button data-v="0.8">ゆっくり</button><button data-v="0.95">ふつう</button><button data-v="1.1">はやい</button></div></div>
+      <div class="rateBox"><span class="rt">おそい</span><input type="range" class="rateSl" min="0.5" max="2" step="0.05" aria-label="よむ速さ"><span class="rt">はやい</span><b class="rateVal">1.00倍</b><button class="btn w sm rateReset">1倍にもどす</button></div></div>
     <div class="opt"><h3>1首を何回よむ？</h3>
       <div class="chips" data-key="rep"><button data-v="1">1回</button><button data-v="2">2回</button></div></div>
     <div class="opt"><h3>つぎの札へ</h3>
@@ -185,7 +189,7 @@ summary{cursor:pointer;font-weight:700}
       <button class="btn w sm" id="stopAll" disabled>■ とめる</button>
       <span class="note" id="playInfo" style="margin:0"></span>
       <span style="margin-left:auto;display:flex;align-items:center;gap:6px;font-weight:700">よむ速さ
-        <span class="chips" data-key="rate"><button data-v="0.8">ゆっくり</button><button data-v="0.95">ふつう</button><button data-v="1.1">はやい</button></span></span>
+        <div class="rateBox"><span class="rt">おそい</span><input type="range" class="rateSl" min="0.5" max="2" step="0.05" aria-label="よむ速さ"><span class="rt">はやい</span><b class="rateVal">1.00倍</b><button class="btn w sm rateReset">1倍にもどす</button></div></span>
     </div>
     <div class="expl"><b>決まり字</b>（<span style="color:var(--red);font-weight:800">赤い字</span>）は「ここまで聞けば、どの札かわかる」文字です。「🔁 リピート」は、とめるまでくりかえし再生します。</div>
     <div id="listBody"></div>
@@ -261,8 +265,9 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a
 const kHtml=c=>`<span class="k">${esc(c.kn[0].slice(0,c.g))}</span>${esc(c.kn[0].slice(c.g))}`;
 const LS='haisei_yomi_v2';
 let DB;try{DB=JSON.parse(localStorage.getItem(LS))||{}}catch(e){DB={}}
-DB.set=Object.assign({groups:['1'],rate:'0.95',rep:'1',auto:'0'},DB.set||{}); // 選んだ設定はブラウザに保存され、次回もそのまま使われる
+DB.set=Object.assign({groups:['1'],rate:'1',rep:'1',auto:'0'},DB.set||{}); // 選んだ設定はブラウザに保存され、次回もそのまま使われる
 const S=DB.set;
+{const old={'0.8':'0.85','0.95':'1','1.1':'1.15'};if(old[S.rate])S.rate=old[S.rate];if(!(+S.rate>=0.5&&+S.rate<=2))S.rate='1';} // 3段階のころの設定をスライダーの値に
 S.groups=S.groups.filter(g=>['1','2','3','5'].includes(g));
 if(!['0','1','3','5'].includes(S.auto))S.auto=(+S.auto>5?'5':'0'); // なくなった選択肢(8秒・12秒)は5秒に
 const save=()=>{try{localStorage.setItem(LS,JSON.stringify(DB))}catch(e){}};
@@ -298,8 +303,9 @@ else if(typeof AUDIO==='undefined'){$('#voiceWarn').style.display='';$('#voiceWa
 /* 録音ずみ音声（Nanami）。AUDIO[id] = [上五,中七,下五] のmp3(base64) */
 const AU=new Audio();AU.preload='auto';AU.preservesPitch=true;AU.webkitPreservesPitch=true;
 /* 句のあいだの休み(ミリ秒)。line=上五・中七・下五のあいだ、poem=1首と次の1首のあいだ */
-const GAPS={'0.8':{line:250,poem:1200},'0.95':{line:120,poem:900},'1.1':{line:0,poem:300}};
-const gaps=()=>GAPS[S.rate]||GAPS['0.95'];
+/* 速いほど短く、遅いほど長く（1倍のとき line=120, poem=900） */
+const gaps=()=>{const k=Math.pow(+S.rate||1,4);return {line:Math.min(500,Math.round(120/k)),poem:Math.max(150,Math.min(2000,Math.round(900/k)))}};
+function applyRate(){const r=+S.rate||1;AU.defaultPlaybackRate=r;AU.playbackRate=r}
 const hasAudio=c=>typeof AUDIO!=='undefined'&&AUDIO[c.id];
 let unlocked=false;
 function unlockAudio(){ // iPad対策：ボタン操作の中で一度だけ再生しておく
@@ -320,7 +326,7 @@ function speakPoem(c,{rep=1,onend}={}){
       if(i>=parts.length){onend&&onend();return}
       AU.muted=false;
       AU.src='data:audio/mpeg;base64,'+parts[i];
-      const r=+S.rate/0.95;AU.defaultPlaybackRate=r;AU.playbackRate=r;
+      applyRate();
       const gap=(i%3===2)?gaps().poem:gaps().line; // 速さに合わせて、句と句のあいだも変える
       let fired=false;const fin=()=>{if(fired||my!==tok)return;fired=true;i++;setTimeout(step,gap)};
       AU.onended=fin;AU.onerror=fin;
@@ -335,7 +341,7 @@ function speakPoem(c,{rep=1,onend}={}){
     if(my!==tok)return;
     if(i>=parts.length){onend&&onend();return}
     const u=new SpeechSynthesisUtterance(parts[i]);
-    u.lang='ja-JP';if(voice)u.voice=voice;u.rate=+S.rate;u.pitch=1;
+    u.lang='ja-JP';if(voice)u.voice=voice;u.rate=Math.min(2,(+S.rate||1)*0.9);u.pitch=1;
     const gap=(i%3===2)?gaps().poem:gaps().line+130;
     let fired=false;const fin=()=>{if(fired)return;fired=true;i++;setTimeout(step,gap)};
     u.onend=fin;u.onerror=fin;
@@ -348,7 +354,15 @@ function speakPoem(c,{rep=1,onend}={}){
 function selectedCards(){
   return CARDS.filter(c=>S.groups.includes(String(c.g)));
 }
+/* よむ速さスライダー（せってい画面といちらん画面の2か所。どちらも同じ値） */
+function syncRate(){const v=(+S.rate).toFixed(2);document.querySelectorAll('.rateSl').forEach(s=>s.value=v);document.querySelectorAll('.rateVal').forEach(b=>b.textContent=v+'倍')}
+document.querySelectorAll('.rateSl').forEach(s=>{
+  s.addEventListener('input',()=>{S.rate=String(+s.value);syncRate();applyRate()}); // 再生中でもすぐ反映
+  s.addEventListener('change',save);
+});
+document.querySelectorAll('.rateReset').forEach(b=>b.addEventListener('click',()=>{S.rate='1';syncRate();applyRate();save()}));
 function renderSetup(){
+  syncRate();
   $('#grpChips').querySelectorAll('button').forEach(b=>b.classList.toggle('on',S.groups.includes(b.dataset.v)));
   document.querySelectorAll('.chips[data-key]').forEach(ch=>ch.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===S[ch.dataset.key])));
   const cs=selectedCards();
@@ -363,7 +377,6 @@ $('#grpChips').addEventListener('click',e=>{
 });
 document.querySelectorAll('.chips[data-key]').forEach(ch=>ch.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;S[ch.dataset.key]=b.dataset.v;save();renderSetup();
-  if(ch.dataset.key==='rate'){const r=+S.rate/0.95;AU.defaultPlaybackRate=r;AU.playbackRate=r} // 再生中でもすぐ反映
 }));
 $('#testVoice').onclick=()=>speakPoem(CARDS[42],{rep:1});
 $('#startBtn').onclick=startReader;
@@ -442,7 +455,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopAll();
 let P=null;
 function renderList(){
   $('#listBody').innerHTML=groupsHtml(true);
-  document.querySelectorAll('#list .chips[data-key="rate"] button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.rate));
+  syncRate();
 }
 function playList(cards,loop,label){
   stopAll();P={list:cards,i:0,loop,label,round:1};
