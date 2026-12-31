@@ -1,6 +1,6 @@
 /* 俳聖かるた 読み上げアプリ：オフライン用キャッシュ
    アプリを更新したら CACHE の名前（R01→R02…）を変えること */
-const CACHE = 'haisei-yomi-R02';
+const CACHE = 'haisei-yomi-R03';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
